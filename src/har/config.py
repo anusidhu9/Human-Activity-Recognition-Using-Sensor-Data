@@ -62,6 +62,8 @@ NUM_FEATURES = 561
 SEED = 42
 SEEDS: tuple[int, ...] = (42, 43, 44)  # used for the multi-seed comparison
 N_VAL_SUBJECTS = 4  # training subjects held out (whole) for validation
+CV_FOLDS = 5  # subject-grouped cross-validation over the 21 training subjects (Stage 9)
+CV_SEED = 42  # training seed used for every CV fold
 
 
 @dataclass

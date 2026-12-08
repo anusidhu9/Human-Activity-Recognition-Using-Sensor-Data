@@ -42,15 +42,30 @@ class PreparedData:
 
 
 def prepare_data(representation: str, n_val_subjects: int = N_VAL_SUBJECTS,
-                 split_seed: int = SEED, train=None, test=None) -> PreparedData:
-    """Build train/val/test arrays. ``train``/``test`` can be passed in (used by tests)."""
+                 split_seed: int = SEED, train=None, test=None,
+                 val_subjects: list[int] | None = None) -> PreparedData:
+    """Build train/val/test arrays. ``train``/``test`` can be passed in (used by tests).
+
+    ``val_subjects`` fixes the validation subjects explicitly (one cross-validation
+    fold); otherwise they are drawn by ``subject_val_split``.
+    """
     if representation not in REPRESENTATIONS:
         raise ValueError(f"representation must be one of {list(REPRESENTATIONS)}")
     train = train if train is not None else load_cached_split("train")
     test = test if test is not None else load_cached_split("test")
 
-    train_rows, val_rows, val_subjects = subject_val_split(train.subjects, n_val_subjects,
-                                                           split_seed)
+    if val_subjects is None:
+        train_rows, val_rows, val_subjects = subject_val_split(train.subjects, n_val_subjects,
+                                                               split_seed)
+    else:
+        val_subjects = sorted(int(s) for s in val_subjects)
+        unknown = set(val_subjects) - set(np.unique(train.subjects).tolist())
+        if unknown or not val_subjects:
+            raise ValueError(f"validation subjects not in the training split: {sorted(unknown)}")
+        is_val = np.isin(train.subjects, val_subjects)
+        if is_val.all():
+            raise ValueError("no training subjects left")
+        train_rows, val_rows = np.flatnonzero(~is_val), np.flatnonzero(is_val)
     test_rows = np.arange(len(test))
 
     standardizer = None

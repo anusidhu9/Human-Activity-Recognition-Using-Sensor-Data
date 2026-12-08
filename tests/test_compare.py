@@ -10,7 +10,8 @@ from har.db import repository as repo
 from har.db.ingest import ingest_metadata
 from har.db.schema import create_schema, get_engine
 from har.evaluation.compare import (
-    default_setup, matches_default, missing_runs, run_table, select_runs, summarize,
+    default_setup, main_val_subjects, matches_default, missing_runs, run_table, select_runs,
+    summarize,
 )
 from tests.test_db import MANIFEST
 
@@ -23,13 +24,15 @@ def engine(tmp_path, synthetic_splits, synthetic_dataset_dir):
     return eng
 
 
-def add_run(engine, model, seed, acc, hyperparams=None, status="completed", n_errors=0):
+def add_run(engine, model, seed, acc, hyperparams=None, status="completed", n_errors=0,
+            val_subjects=None):
     did = repo.latest_dataset_id(engine)
+    val = val_subjects if val_subjects is not None else main_val_subjects(engine)
     hp = hyperparams if hyperparams is not None else default_setup(model)
-    exp = repo.create_experiment(engine, run_id=f"{model}_{seed}_{acc}_{status}",
+    exp = repo.create_experiment(engine, run_id=f"{model}_{seed}_{acc}_{status}_{val}",
                                  dataset_id=did, model_type=model,
                                  input_representation="x", hyperparams=hp, seed=seed,
-                                 device="cpu", val_subjects=[1])
+                                 device="cpu", val_subjects=val)
     rows = [{"metric_name": "accuracy", "value": acc}] + [
         {"metric_name": k, "average": "macro", "value": acc} for k in ("precision", "recall", "f1")]
     repo.save_metrics(engine, exp, "test", rows)

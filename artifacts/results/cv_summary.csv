@@ -1,0 +1,4 @@
+model_type,n_folds,oof_windows,oof_accuracy,oof_macro_f1,fold_macro_f1_mean,fold_macro_f1_std,test_macro_f1_mean,test_macro_f1_std,test_accuracy_mean
+rf,5,7352,0.914989,0.913556,0.916558,0.034959,0.913828,0.008969,0.915711
+cnn,5,7352,0.938656,0.941854,0.941987,0.049659,0.932688,0.010160,0.931727
+lstm,5,7352,0.931447,0.934790,0.933474,0.047985,0.900552,0.009861,0.899695

@@ -1,9 +1,11 @@
 """Multi-seed comparison: select the runs to compare from SQL and aggregate them.
 
-A run counts for a model only if it completed and was trained with the
-model's *current default* configuration (so the untuned LSTM, experiment 3 in
-the original database, is never mixed with the tuned one). If a (model, seed)
-pair was run more than once, the latest run is used.
+A run counts for a model only if it completed, was trained with the model's
+*current default* configuration (so the untuned LSTM, experiment 3 in the
+original database, is never mixed with the tuned one) and used the requested
+validation subjects - by default the main split, so the cross-validation runs
+(Stage 9) never enter the multi-seed table. If a (model, seed) pair was run more
+than once, the latest run is used.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
 from har.config import CNNConfig, LSTMConfig, RFConfig
+from har.data.splits import subject_val_split
 
 MODEL_ORDER = ("rf", "cnn", "lstm")
 MODEL_NAMES = {"rf": "Random Forest", "cnn": "1D CNN", "lstm": "LSTM (tuned)"}
@@ -47,17 +50,35 @@ def matches_default(model_type: str, hyperparams: dict) -> bool:
     return _jsonable(stored) == default_setup(model_type)
 
 
+def train_subject_ids(engine: Engine) -> np.ndarray:
+    with engine.connect() as c:
+        return np.array(c.execute(text(
+            "SELECT subject_id FROM subjects WHERE split = 'train' ORDER BY subject_id"
+        )).scalars().all())
+
+
+def main_val_subjects(engine: Engine) -> list[int]:
+    """The validation subjects every non-CV run uses (same rule as ``prepare_data``)."""
+    return subject_val_split(train_subject_ids(engine))[2]
+
+
 def select_runs(engine: Engine, seeds: tuple[int, ...] | list[int],
-                models: tuple[str, ...] = MODEL_ORDER) -> pd.DataFrame:
-    """Latest completed default-config run per (model, seed); one row each."""
+                models: tuple[str, ...] = MODEL_ORDER,
+                val_subjects: list[int] | None = None) -> pd.DataFrame:
+    """Latest completed default-config run per (model, seed) on the given validation
+    subjects (default: the main split); one row each."""
+    val = sorted(int(v) for v in (val_subjects if val_subjects is not None
+                                  else main_val_subjects(engine)))
     with engine.connect() as c:
         rows = c.execute(text(
             "SELECT experiment_id, run_id, model_type, seed, hyperparams_json, n_params, "
-            "train_time_s, inference_ms_per_sample, finished_at FROM experiments "
-            "WHERE status = 'completed' ORDER BY experiment_id")).mappings().all()
+            "train_time_s, inference_ms_per_sample, val_subjects_json, finished_at "
+            "FROM experiments WHERE status = 'completed' ORDER BY experiment_id"
+        )).mappings().all()
     picked: dict[tuple[str, int], dict] = {}
     for r in rows:
         if r["model_type"] in models and r["seed"] in seeds \
+                and json.loads(r["val_subjects_json"]) == val \
                 and matches_default(r["model_type"], json.loads(r["hyperparams_json"])):
             picked[(r["model_type"], r["seed"])] = dict(r)  # later ids replace earlier
     cols = ["experiment_id", "run_id", "model_type", "seed", "hyperparams_json", "n_params",
@@ -67,15 +88,17 @@ def select_runs(engine: Engine, seeds: tuple[int, ...] | list[int],
     return df.drop(columns="hyperparams_json")
 
 
-def missing_runs(engine: Engine, seeds, models=MODEL_ORDER) -> list[tuple[str, int]]:
-    runs = select_runs(engine, seeds, models)
+def missing_runs(engine: Engine, seeds, models=MODEL_ORDER,
+                 val_subjects: list[int] | None = None) -> list[tuple[str, int]]:
+    runs = select_runs(engine, seeds, models, val_subjects)
     have = set(zip(runs["model_type"], runs["seed"]))
     return [(m, s) for m in models for s in seeds if (m, s) not in have]
 
 
-def run_table(engine: Engine, seeds, models=MODEL_ORDER) -> pd.DataFrame:
+def run_table(engine: Engine, seeds, models=MODEL_ORDER,
+              val_subjects: list[int] | None = None) -> pd.DataFrame:
     """One row per selected run with its metrics, timings and error counts."""
-    runs = select_runs(engine, seeds, models)
+    runs = select_runs(engine, seeds, models, val_subjects)
     if runs.empty:
         return runs
     ids = ",".join(str(int(i)) for i in runs["experiment_id"])

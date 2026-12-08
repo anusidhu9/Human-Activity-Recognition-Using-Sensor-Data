@@ -4,15 +4,21 @@ Classifying six activities (walking, walking upstairs, walking downstairs, sitti
 standing, laying) from smartphone accelerometer and gyroscope signals in the
 [UCI HAR dataset](https://archive.ics.uci.edu/dataset/240/human+activity+recognition+using+smartphones).
 A Random Forest on engineered features is compared with a 1D CNN and an LSTM on raw
-signal windows, over three seeds, on people the models never saw during training.
+signal windows, on people the models never saw during training: over three seeds on a fixed
+validation split, and with 5-fold cross-validation over all training subjects.
 Every run, prediction and metric is logged to a SQLite database.
 
 ## Key findings
 
-- **The 1D CNN and the Random Forest are effectively tied.** The CNN has the best mean test
-  macro F1 (0.914 vs 0.906), but the gap is smaller than the CNN's own spread across seeds,
-  the RF won one of the three seeds, and validation ranks the RF first.
-- **The LSTM is last on every seed** (test macro F1 0.890) and is about 3x slower at inference.
+- **The 1D CNN is the strongest model, but by a modest margin.** On the fixed validation split
+  it looked tied with the Random Forest (test macro F1 0.914 vs 0.906 over 3 seeds, with
+  validation favouring the RF). Cross-validation over all 21 training subjects separates them:
+  pooled out-of-fold macro F1 0.942 vs 0.914, the CNN ahead on 4 of 5 folds, and on the test set
+  each of the 5 CNN fold models scores at least as high as the RF trained on the same subjects.
+  The fixed split favoured the RF because 2 of its 4 subjects belong to the one fold the RF wins.
+- **The LSTM does well in cross-validation but not on the test set.** It is second in CV (0.935)
+  but on the test set it is behind the CNN in all 8 runs and behind the RF in 7 of 8
+  (macro F1 0.890-0.901 on average). It is also about 3x slower at inference.
 - **The models fail in different places.** The RF confuses the three walking types but never
   mistakes a still activity for a moving one. The CNN almost removes the walking-type errors
   but confuses sitting with standing more often, and both deep models occasionally label
@@ -31,6 +37,9 @@ Every run, prediction and metric is logged to a SQLite database.
   Splitting by subject rather than by window keeps windows of the same person out of both sides.
 - **Test set:** used once per run, only for the final report. No setting was chosen on it.
 - **Seeds:** 42, 43 and 44 for every model. Numbers are mean ± sample std over the 3 seeds.
+- **Cross-validation (Stage 9):** the 21 training subjects are split into 5 fixed groups of 4-5.
+  Each model is trained 5 times (seed 42), each time holding out one group for early stopping,
+  the RF grid search and scoring. Every training subject is held out exactly once.
 - **Hardware:** CPU, 4 threads for all models so timings are comparable.
 
 | Model | Input | Size |
@@ -60,8 +69,8 @@ Per-run numbers: [`artifacts/results/multiseed_runs.csv`](artifacts/results/mult
 Validation and test disagree about the top two. On the 4 validation subjects the RF is ahead
 on all three seeds, while on the 9 test subjects the CNN wins seeds 43 and 44 and the RF wins
 seed 42 (0.9097 vs 0.9063 accuracy). The CNN's test score also varies three times as much
-between seeds as the RF's. With only 3 seeds, the honest reading is a tie between the CNN and
-the RF, with the LSTM clearly behind. The RF gets there at a fraction of the training cost
+between seeds as the RF's. With only 3 seeds and this split, the result reads as a tie between the CNN
+and the RF, with the LSTM clearly behind. Cross-validation (below) resolves the tie in the CNN's favour. The RF gets there at a fraction of the training cost
 (17 s vs ~140 s), but it relies on 561 hand-engineered features, while the CNN learns from the
 raw signal.
 
@@ -108,14 +117,52 @@ The CNN is already at about 0.90 validation macro F1 after one epoch and then fl
 epochs and peaks earlier (epochs 4-8) at a lower level. Neither curve shows a late upward trend
 that a longer budget would capture, and every run stopped early, well before the 60-epoch limit.
 
+### Subject-level cross-validation (Stage 9)
+
+The fixed validation split is only 4 people. To check whether the ranking depends on that
+choice, every model was retrained on 5 folds that together hold out all 21 training subjects.
+Per-fold numbers: [`artifacts/results/cv_runs.csv`](artifacts/results/cv_runs.csv).
+
+| Model | Fold macro F1 (held-out subjects, mean ± std) | Pooled out-of-fold macro F1 (all 7,352 training windows) | Test macro F1 (5 fold models, mean ± std) |
+|---|---|---|---|
+| Random Forest | 0.9166 ± 0.0350 | 0.9136 | 0.9138 ± 0.0090 |
+| **1D CNN** | **0.9420 ± 0.0497** | **0.9419** | **0.9327 ± 0.0102** |
+| LSTM (tuned) | 0.9335 ± 0.0480 | 0.9348 | 0.9006 ± 0.0099 |
+
+![Macro F1 per cross-validation fold](artifacts/figures/cv_folds.png)
+
+- **The CNN beats the RF on 4 of 5 folds** (by 0.019 to 0.071), and the RF wins only fold 1
+  (subjects 11, 14, 16, 23) by 0.028. On the test set, the CNN fold model is at least as good as
+  the RF fold model in all 5 pairs (by 0.000 to 0.042). The fixed split (subjects 3, 16, 22, 23)
+  takes two subjects from fold 1, which explains why it ranked the RF first in Stage 7.
+- **Folds differ more than models do.** The same model's held-out score moves by up to 0.13
+  between folds (CNN: 0.861 on fold 1, 0.988 on fold 2), while the gap between the best and
+  worst model within a fold is 0.02 to 0.08. This matches the per-subject spread on the test set.
+- **The LSTM's weakness is specific to the test subjects.** In CV it beats the RF on 3 of 5 folds
+  and comes close to the CNN (0.935 vs 0.942). On the test set it is behind the CNN for every
+  fold and behind the RF on 4 of 5.
+  Its out-of-fold score is 0.034 above its test score, against 0.009 for the CNN and none for the RF.
+  Together with the per-subject figure (subjects 9 and 10), this points to a few test subjects whose
+  movement the LSTM handles poorly, rather than to a model that is generally weaker.
+- **The RF is the most stable across populations**: its out-of-fold and test scores are the same
+  (0.914). The deep models score higher on the training population than on the test population.
+- **CV-trained models do better on test than the fixed-split models.** The CNN fold models
+  average 0.933 test macro F1 against 0.914 for the 3 Stage 7 seeds, and the RF 0.914 against
+  0.906. All of these models train on 16-17 subjects, so the held-out group changes the result
+  by about as much as the choice between CNN and RF.
+
+This is one seed per fold, and 4 wins out of 5 is not statistically conclusive on its own (a sign
+test gives p ≈ 0.38). The case for the CNN rests on the CV result, the test result and the
+pooled out-of-fold result all pointing the same way.
+
 ## Limitations
 
-- **Three seeds is not many.** The standard deviations are estimates from 3 values, and the
-  CNN-RF gap is within them. More seeds would be needed to separate the two.
-- **The validation set is 4 people, and the same 4 for every seed.** The seed changes model
-  initialisation and batch order, not the split. Validation and test disagree about the top
-  model, which suggests 4 subjects are too few to select reliably between close models.
-  Subject-level cross-validation would be more reliable.
+- **Few repetitions.** The multi-seed comparison uses 3 seeds on one split, and cross-validation
+  uses 5 folds with one seed each. Their standard deviations are rough estimates, and the CNN's
+  lead over the RF rests on several results agreeing rather than on one significant test.
+- **Model selection used a single held-out group.** Early stopping and the RF grid search use
+  4-5 subjects per run. Cross-validation showed that the choice of those subjects shifts scores
+  by as much as the choice of model does. Nested cross-validation would be the next step.
 - **The test set is 9 people.** Per-subject accuracy shows that individual subjects move the
   result, so the ranking may not carry over to a different population.
 - **Tuning effort was uneven.** The LSTM had a small validation-only search and the RF a 4-point
@@ -143,6 +190,8 @@ python scripts/tune_lstm.py --seed 42   # optional: validation-only LSTM search 
 python scripts/run_seeds.py       # rf, cnn, lstm x seeds 42-44 (resumable; skips runs already in the DB)
 python scripts/compare_models.py  # mean ± std table -> artifacts/results/multiseed_{runs,summary}.csv
 python scripts/make_figures.py    # figures -> artifacts/figures/
+python scripts/run_cv.py          # rf, cnn, lstm x 5 subject folds, seed 42 (resumable)
+python scripts/compare_cv.py      # CV tables -> artifacts/results/cv_{runs,summary}.csv + cv_folds.png
 
 python scripts/train.py --model cnn --seed 42   # a single run; add --device cuda/cpu to force a device
 ```
@@ -159,10 +208,10 @@ src/har/
   db/              SQLAlchemy schema + views, ingestion, repository helpers
   models/          random_forest.py, cnn1d.py, lstm.py
   training/        sklearn and torch runners (training, evaluation, SQL logging)
-  evaluation/      metrics, error categories, multi-seed comparison
+  evaluation/      metrics, error categories, multi-seed comparison, cross-validation
   viz/             figure data queries and matplotlib figures
 scripts/           command-line entry points (see Reproduce)
-tests/             65 tests on a synthetic dataset laid out like UCI HAR
+tests/             70 tests on a synthetic dataset laid out like UCI HAR
 artifacts/         figures, results CSVs, tuning results (checkpoints and logs are not committed)
 ```
 

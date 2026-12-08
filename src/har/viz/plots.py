@@ -178,3 +178,32 @@ def per_subject_accuracy(df: pd.DataFrame, path: Path) -> Path:
         ax.set_title("Per-subject test accuracy: subjects differ far more than models do")
         fig.tight_layout()
         return _save(fig, path)
+
+
+def cv_folds(runs: pd.DataFrame, path: Path) -> Path:
+    """Stage 9: macro F1 per CV fold, on the fold's held-out subjects and on the test set."""
+    models = _models(runs)
+    folds = sorted(runs["fold"].unique())
+    labels = [f"fold {k}\n" + runs.loc[runs["fold"] == k, "val_subjects"].iloc[0]
+              .replace(",", " ") for k in folds]
+    offsets = np.linspace(-0.2, 0.2, len(models))
+    with plt.rc_context(STYLE):
+        fig, axes = plt.subplots(1, 2, figsize=(10, 3.9), sharey=True)
+        for ax, col, title in zip(axes, ["val_macro_f1", "test_macro_f1"],
+                                  ["Held-out training subjects of the fold",
+                                   "Test set (same 9 subjects for every fold)"]):
+            for off, m in zip(offsets, models):
+                g = runs[runs["model_type"] == m].set_index("fold")[col].reindex(folds)
+                ax.scatter(np.arange(len(folds)) + off, g, s=40, color=MODEL_COLORS[m],
+                           edgecolor="white", linewidth=1.5, zorder=3, label=MODEL_NAMES[m])
+            ax.set_xticks(range(len(folds)), labels, fontsize=8)
+            ax.grid(axis="x", visible=False)
+            ax.set_title(title)
+        axes[0].set_ylabel("Macro F1 (seed 42)")
+        fig.suptitle("Subject cross-validation: the CNN beats the RF on 4 of 5 folds; "
+                     "the LSTM is strong in CV but weak on test",
+                     x=0.01, ha="left", fontsize=12, fontweight="bold")
+        fig.tight_layout(rect=(0, 0.07, 1, 1))
+        handles, names = axes[0].get_legend_handles_labels()
+        fig.legend(handles, names, loc="lower center", ncol=len(models))
+        return _save(fig, path)
