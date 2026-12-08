@@ -12,6 +12,7 @@ data/raw/*
 data/processed/*
 db/*
 artifacts/checkpoints/*
+artifacts/logs/
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 !db/.gitkeep
