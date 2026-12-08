@@ -15,9 +15,9 @@ Three models are compared on the official subject-independent train/test split:
 Experiments, predictions, metrics and error analysis are stored in a normalized
 SQLite database (SQLAlchemy).
 
-> **Status:** work in progress, built in stages. Stages 0-6 are done (environment, dataset, SQLite database, data pipeline,
-> Random Forest, 1D CNN, LSTM - one seed each). Multi-seed comparison, figures and
-> the full write-up follow in Stages 7-8.
+> **Status:** work in progress, built in stages. Stages 0-7 are done (environment, dataset, SQLite database, data pipeline,
+> Random Forest, 1D CNN, LSTM, multi-seed comparison). Figures and the full write-up
+> follow in Stage 8.
 
 ## Setup
 
@@ -36,9 +36,44 @@ python scripts/train.py --model rf --seed 42
 python scripts/train.py --model cnn --seed 42   # add --device cuda/cpu to force a device
 python scripts/tune_lstm.py --seed 42            # validation-only LSTM search -> artifacts/tuning/
 python scripts/train.py --model lstm --seed 42   # uses the tuned defaults
+python scripts/run_seeds.py        # rf, cnn, lstm x seeds 42-44 (resumable; skips runs already in the DB)
+python scripts/compare_models.py   # mean ± std table -> artifacts/results/multiseed_{runs,summary}.csv
 ```
 
-## Results so far
+## Multi-seed comparison (Stage 7)
+
+Each model trained with its default configuration on seeds 42, 43 and 44, using the same
+data split as below (selection on the 4 validation subjects, one evaluation on the
+2,947-window test set). Values are mean ± sample std over the 3 seeds; error counts
+are the mean per run. CPU, 4 threads. Per-run numbers: `artifacts/results/multiseed_runs.csv`.
+
+| Model | Test accuracy | Macro F1 | Val macro F1 | Train time (s) | Inference (ms/window) | Errors: within static / within dynamic / static vs dynamic |
+|---|---|---|---|---|---|---|
+| Random Forest | 0.9080 ± 0.0024 | 0.9056 ± 0.0025 | 0.9231 ± 0.0032 | 17 ± 5 | 0.123 ± 0.005 | 126 / 145 / 0 |
+| **1D CNN** | **0.9144 ± 0.0077** | **0.9140 ± 0.0074** | 0.9177 ± 0.0019 | 142 ± 105 | 0.121 ± 0.004 | 171 / 55 / 26 |
+| LSTM (tuned) | 0.8906 ± 0.0019 | 0.8899 ± 0.0023 | 0.9002 ± 0.0016 | 155 ± 20 | 0.347 ± 0.014 | 159 / 111 / 53 |
+
+- **The CNN has the best mean test score, but it is not clearly ahead of the RF.** The gap
+  is 0.006 accuracy, which is smaller than the CNN's own seed-to-seed spread (0.906 to 0.922).
+  The CNN beat the RF on seeds 43 and 44, and the RF won seed 42 (0.9097 vs 0.9063). On validation the
+  RF is ahead (0.923 vs 0.918), so validation would have chosen the RF.
+- **The LSTM is last on every seed**, about 0.02 below the other two, and it is ~3x slower
+  at inference.
+- **The models make different kinds of mistakes.** The RF never confuses a static activity
+  with a dynamic one, but it mixes up the three walking types. The CNN largely fixes the
+  walking-type errors (145 → 55) but makes more sitting vs standing errors and some
+  static vs dynamic errors.
+- **Training time is noisy.** CNN seed 42 took 263 s against 74 and 88 s for the other seeds,
+  even though seed 44 ran more epochs (28 vs 23). It was the first torch run of the session, so
+  warm-up or other load on the machine is the likely cause. Treat the time columns as rough.
+
+**Reproducibility note.** The environment was rebuilt (Python 3.12, PyTorch 2.15 CPU) before
+these runs. Seed 42 reproduces the Random Forest exactly, but not the CNN (0.9063 vs 0.9250 below)
+or the LSTM (0.8907 vs 0.8948), even with seeding and deterministic mode on: PyTorch results are
+only reproducible within the same build and hardware. The single-seed table below is kept as the
+Stage 4-6 record. The multi-seed table above is the comparison to use.
+
+## Single-seed results (Stages 4-6)
 
 Single run, seed 42. Trained on 5,952 windows from 17 subjects, model selected on
 4 held-out training subjects (3, 16, 22, 23), evaluated once on the official test set
@@ -75,4 +110,4 @@ the size of seed-to-seed noise. The tuned LSTM improves test accuracy from 0.862
 is the slowest model (912 s to train, 1.46 ms/window).
 CNN and LSTM training time includes the per-epoch validation passes.
 These are single-seed numbers; on validation the RF scored slightly higher (macro F1 0.920 vs
-0.917), so the ranking is not settled until the multi-seed comparison (mean ± std) in Stage 7.
+0.917). See the multi-seed comparison above for the ranking.
