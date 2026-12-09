@@ -1,0 +1,879 @@
+{
+  "seed": 42,
+  "folds": [
+    [
+      17,
+      21,
+      25,
+      26,
+      30
+    ],
+    [
+      11,
+      14,
+      16,
+      23
+    ],
+    [
+      1,
+      6,
+      8,
+      27
+    ],
+    [
+      5,
+      7,
+      19,
+      29
+    ],
+    [
+      3,
+      15,
+      22,
+      28
+    ]
+  ],
+  "selection_metric": "mean held-out macro F1 over CV folds",
+  "baseline": {
+    "name": "baseline (Stage 5 config)",
+    "config": {
+      "channels": [
+        64,
+        128,
+        128
+      ],
+      "kernel_size": 5,
+      "dropout": 0.3,
+      "train": {
+        "batch_size": 64,
+        "max_epochs": 60,
+        "lr": 0.001,
+        "weight_decay": 0.0001,
+        "patience": 10,
+        "num_threads": 4,
+        "grad_clip": null
+      }
+    },
+    "fold_macro_f1": [
+      0.9470019420006327,
+      0.8606366305764194,
+      0.9884505774711264,
+      0.9393705844572896,
+      0.974473049074819
+    ],
+    "source": "Stage 9 experiments 16,17,18,19,20"
+  },
+  "results": [
+    {
+      "name": "kernel7",
+      "fold": 0,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 7,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 177798,
+      "val_macro_f1": 0.9306888431989058,
+      "best_epoch": 1,
+      "epochs_run": 11,
+      "train_time_s": 36.57330000004731
+    },
+    {
+      "name": "kernel7",
+      "fold": 1,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 7,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 177798,
+      "val_macro_f1": 0.8597516773770192,
+      "best_epoch": 1,
+      "epochs_run": 11,
+      "train_time_s": 39.19651199999498
+    },
+    {
+      "name": "kernel7",
+      "fold": 2,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 7,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 177798,
+      "val_macro_f1": 0.9877275305522611,
+      "best_epoch": 18,
+      "epochs_run": 28,
+      "train_time_s": 97.52644119999604
+    },
+    {
+      "name": "kernel7",
+      "fold": 3,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 7,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 177798,
+      "val_macro_f1": 0.9415827477118501,
+      "best_epoch": 2,
+      "epochs_run": 12,
+      "train_time_s": 40.93880190001801
+    },
+    {
+      "name": "kernel7",
+      "fold": 4,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 7,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 177798,
+      "val_macro_f1": 0.974473049074819,
+      "best_epoch": 4,
+      "epochs_run": 14,
+      "train_time_s": 539.2894268000382
+    },
+    {
+      "name": "kernel9",
+      "fold": 0,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 9,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 228102,
+      "val_macro_f1": 0.9375468332844338,
+      "best_epoch": 4,
+      "epochs_run": 14,
+      "train_time_s": 52.96188820002135
+    },
+    {
+      "name": "kernel9",
+      "fold": 1,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 9,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 228102,
+      "val_macro_f1": 0.8666802546259643,
+      "best_epoch": 1,
+      "epochs_run": 11,
+      "train_time_s": 156.8088346000295
+    },
+    {
+      "name": "kernel9",
+      "fold": 2,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 9,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 228102,
+      "val_macro_f1": 0.9876371226323767,
+      "best_epoch": 10,
+      "epochs_run": 20,
+      "train_time_s": 655.7605532000307
+    },
+    {
+      "name": "kernel9",
+      "fold": 3,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 9,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 228102,
+      "val_macro_f1": 0.9401467655810146,
+      "best_epoch": 9,
+      "epochs_run": 19,
+      "train_time_s": 379.31985310005257
+    },
+    {
+      "name": "kernel9",
+      "fold": 4,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 9,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 228102,
+      "val_macro_f1": 0.974473049074819,
+      "best_epoch": 2,
+      "epochs_run": 12,
+      "train_time_s": 234.57275240001036
+    },
+    {
+      "name": "dropout0.5",
+      "fold": 0,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 5,
+        "dropout": 0.5,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 127494,
+      "val_macro_f1": 0.9225976012951649,
+      "best_epoch": 11,
+      "epochs_run": 21,
+      "train_time_s": 220.7659158000024
+    },
+    {
+      "name": "dropout0.5",
+      "fold": 1,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 5,
+        "dropout": 0.5,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 127494,
+      "val_macro_f1": 0.8724047654394154,
+      "best_epoch": 3,
+      "epochs_run": 13,
+      "train_time_s": 32.2729035000084
+    },
+    {
+      "name": "dropout0.5",
+      "fold": 2,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 5,
+        "dropout": 0.5,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 127494,
+      "val_macro_f1": 0.982663189297709,
+      "best_epoch": 7,
+      "epochs_run": 17,
+      "train_time_s": 36.36251150001772
+    },
+    {
+      "name": "dropout0.5",
+      "fold": 3,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 5,
+        "dropout": 0.5,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 127494,
+      "val_macro_f1": 0.937028883997065,
+      "best_epoch": 9,
+      "epochs_run": 19,
+      "train_time_s": 40.64476789999753
+    },
+    {
+      "name": "dropout0.5",
+      "fold": 4,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 5,
+        "dropout": 0.5,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 127494,
+      "val_macro_f1": 0.974473049074819,
+      "best_epoch": 7,
+      "epochs_run": 17,
+      "train_time_s": 36.39325419999659
+    },
+    {
+      "name": "wide_last256",
+      "fold": 0,
+      "config": {
+        "channels": [
+          64,
+          128,
+          256
+        ],
+        "kernel_size": 5,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 210566,
+      "val_macro_f1": 0.9175391017424875,
+      "best_epoch": 1,
+      "epochs_run": 11,
+      "train_time_s": 28.922828799986746
+    },
+    {
+      "name": "wide_last256",
+      "fold": 1,
+      "config": {
+        "channels": [
+          64,
+          128,
+          256
+        ],
+        "kernel_size": 5,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 210566,
+      "val_macro_f1": 0.8726656926105543,
+      "best_epoch": 1,
+      "epochs_run": 11,
+      "train_time_s": 30.62126049998915
+    },
+    {
+      "name": "wide_last256",
+      "fold": 2,
+      "config": {
+        "channels": [
+          64,
+          128,
+          256
+        ],
+        "kernel_size": 5,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 210566,
+      "val_macro_f1": 0.987729831320332,
+      "best_epoch": 13,
+      "epochs_run": 23,
+      "train_time_s": 63.236117899999954
+    },
+    {
+      "name": "wide_last256",
+      "fold": 3,
+      "config": {
+        "channels": [
+          64,
+          128,
+          256
+        ],
+        "kernel_size": 5,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 210566,
+      "val_macro_f1": 0.9383219063795153,
+      "best_epoch": 2,
+      "epochs_run": 12,
+      "train_time_s": 33.593965900014155
+    },
+    {
+      "name": "wide_last256",
+      "fold": 4,
+      "config": {
+        "channels": [
+          64,
+          128,
+          256
+        ],
+        "kernel_size": 5,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 210566,
+      "val_macro_f1": 0.974473049074819,
+      "best_epoch": 9,
+      "epochs_run": 19,
+      "train_time_s": 53.103151999996044
+    },
+    {
+      "name": "lr5e-4",
+      "fold": 0,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 5,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.0005,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 127494,
+      "val_macro_f1": 0.9392279427417206,
+      "best_epoch": 23,
+      "epochs_run": 33,
+      "train_time_s": 66.50002049998147
+    },
+    {
+      "name": "lr5e-4",
+      "fold": 1,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 5,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.0005,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 127494,
+      "val_macro_f1": 0.8582264222216476,
+      "best_epoch": 11,
+      "epochs_run": 21,
+      "train_time_s": 45.08804699999746
+    },
+    {
+      "name": "lr5e-4",
+      "fold": 2,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 5,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.0005,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 127494,
+      "val_macro_f1": 0.9884505774711264,
+      "best_epoch": 22,
+      "epochs_run": 32,
+      "train_time_s": 69.48657809995348
+    },
+    {
+      "name": "lr5e-4",
+      "fold": 3,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 5,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.0005,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 127494,
+      "val_macro_f1": 0.9377337201805287,
+      "best_epoch": 2,
+      "epochs_run": 12,
+      "train_time_s": 26.075082700001076
+    },
+    {
+      "name": "lr5e-4",
+      "fold": 4,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 5,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.0005,
+          "weight_decay": 0.0001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 127494,
+      "val_macro_f1": 0.974473049074819,
+      "best_epoch": 2,
+      "epochs_run": 12,
+      "train_time_s": 26.005145100003574
+    },
+    {
+      "name": "wd1e-3",
+      "fold": 0,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 5,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 127494,
+      "val_macro_f1": 0.9448803155576769,
+      "best_epoch": 24,
+      "epochs_run": 34,
+      "train_time_s": 69.39875399996527
+    },
+    {
+      "name": "wd1e-3",
+      "fold": 1,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 5,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 127494,
+      "val_macro_f1": 0.8583546464168733,
+      "best_epoch": 11,
+      "epochs_run": 21,
+      "train_time_s": 45.29297070001485
+    },
+    {
+      "name": "wd1e-3",
+      "fold": 2,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 5,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 127494,
+      "val_macro_f1": 0.9884505774711264,
+      "best_epoch": 18,
+      "epochs_run": 28,
+      "train_time_s": 66.8443442999851
+    },
+    {
+      "name": "wd1e-3",
+      "fold": 3,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 5,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 127494,
+      "val_macro_f1": 0.9378899461392213,
+      "best_epoch": 9,
+      "epochs_run": 19,
+      "train_time_s": 40.96187930001179
+    },
+    {
+      "name": "wd1e-3",
+      "fold": 4,
+      "config": {
+        "channels": [
+          64,
+          128,
+          128
+        ],
+        "kernel_size": 5,
+        "dropout": 0.3,
+        "train": {
+          "batch_size": 64,
+          "max_epochs": 60,
+          "lr": 0.001,
+          "weight_decay": 0.001,
+          "patience": 10,
+          "num_threads": 4,
+          "grad_clip": null
+        }
+      },
+      "n_params": 127494,
+      "val_macro_f1": 0.974473049074819,
+      "best_epoch": 6,
+      "epochs_run": 16,
+      "train_time_s": 34.580100399965886
+    }
+  ],
+  "selected": "baseline"
+}

@@ -102,6 +102,8 @@ class TorchTrainConfig:
 
 @dataclass
 class CNNConfig:
+    # Stage 5 settings. A 6-candidate search on the CV folds (scripts/tune_cnn.py) found nothing
+    # better: baseline 0.9420 mean held-out macro F1, best alternative (kernel 9) 0.9413.
     channels: tuple[int, ...] = (64, 128, 128)
     kernel_size: int = 5
     dropout: float = 0.3

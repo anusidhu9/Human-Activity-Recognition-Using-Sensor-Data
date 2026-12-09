@@ -53,7 +53,8 @@ Every run, prediction and metric is logged to a SQLite database.
 The CNN and LSTM share one training setup: AdamW (lr 1e-3, weight decay 1e-4, halved when validation
 macro F1 stalls for 4 epochs), batch 64, up to 60 epochs, early stopping on validation macro F1 with
 patience 10. The LSTM also clips gradients at norm 1. The LSTM settings came from a
-validation-only search (see the appendix).
+validation-only search (see the appendix). The CNN settings were checked against six alternatives
+in a cross-validation search, and none did better (Stage 11, below).
 
 ## Results
 
@@ -163,6 +164,34 @@ This is one seed per fold, and 4 wins out of 5 is not statistically conclusive o
 test gives p ≈ 0.38). The case for the CNN rests on the CV result, the test result and the
 pooled out-of-fold result all pointing the same way.
 
+### CNN tuning (Stage 11)
+
+The CNN had been trained with one fixed configuration, while the LSTM and RF were tuned. Six
+alternatives, each changing one setting, were trained on the 5 cross-validation folds (seed 42)
+and ranked by mean held-out macro F1. The test set was not used. The baseline's fold scores are the
+Stage 9 runs; retraining it on one fold reproduced the stored score exactly. Results:
+[`artifacts/tuning/cnn_cv_s42.json`](artifacts/tuning/cnn_cv_s42.json).
+
+| Candidate | Mean held-out macro F1 | Folds better than baseline |
+|---|---|---|
+| **baseline** (kernel 5, channels 64/128/128, dropout 0.3, lr 1e-3, weight decay 1e-4) | **0.9420** | - |
+| kernel size 9 | 0.9413 | 2 of 5 |
+| weight decay 1e-3 | 0.9408 | 0 of 5 |
+| learning rate 5e-4 | 0.9396 | 0 of 5 |
+| kernel size 7 | 0.9388 | 1 of 5 |
+| last conv layer 256 channels | 0.9381 | 1 of 5 |
+| dropout 0.5 | 0.9378 | 1 of 5 |
+
+No candidate beat the baseline, so the CNN configuration is unchanged and no runs had to be redone.
+The seven configurations are within 0.0042 of each other, while each one's score moves by 0.11 to
+0.13 between folds: within this neighbourhood, the CNN's result depends on the data far more than on
+these settings.
+
+Fold 4 shows the same effect directly. All seven configurations score exactly 0.9745 there, because
+their only errors are the same 38 of subject 28's 72 sitting windows, predicted as standing. The
+Random Forest makes the same 38 errors on that subject. These windows look like standing to every
+model tried, so this fold's score is capped by the data, not by the model.
+
 ## Limitations
 
 - **No single decisive test.** On the fixed split, 10 seeds leave the CNN-RF difference borderline
@@ -175,8 +204,10 @@ pooled out-of-fold result all pointing the same way.
   by as much as the choice of model does. Nested cross-validation would be the next step.
 - **The test set is 9 people.** Per-subject accuracy shows that individual subjects move the
   result, so the ranking may not carry over to a different population.
-- **Tuning effort was uneven.** The LSTM had a small validation-only search and the RF a 4-point
-  grid; the CNN used one fixed configuration. The CNN may have more headroom than shown.
+- **Tuning was small and not identical across models.** The RF had a 4-point grid per run, the LSTM
+  a 4-candidate search on the fixed validation split (one seed), and the CNN a 6-candidate search
+  on the cross-validation folds. Each search changed one setting at a time around a starting
+  point, so larger changes (architecture, input features, data augmentation) were not explored.
 - **PyTorch results depend on the build.** After the environment was rebuilt (Python 3.12,
   PyTorch 2.15 CPU), seed 42 reproduced the RF exactly but not the CNN (0.9063 vs 0.9250 in
   Stage 5) or the LSTM (0.8907 vs 0.8948), despite seeding and deterministic mode. Results are
@@ -197,6 +228,7 @@ python scripts/download_data.py   # downloads + extracts UCI HAR into data/raw/ 
 python scripts/inspect_data.py    # shapes, class balance, subject split checks
 python scripts/build_db.py        # creates db/har.sqlite with dataset/sample metadata (refuses to overwrite)
 python scripts/tune_lstm.py --seed 42   # optional: validation-only LSTM search -> artifacts/tuning/
+python scripts/tune_cnn.py        # optional, after run_cv.py: CNN search on the CV folds -> artifacts/tuning/
 python scripts/run_seeds.py       # rf, cnn, lstm x seeds 42-51 (resumable; skips runs already in the DB)
 python scripts/compare_models.py  # mean ± std table -> artifacts/results/multiseed_{runs,summary}.csv
 python scripts/make_figures.py    # figures -> artifacts/figures/
