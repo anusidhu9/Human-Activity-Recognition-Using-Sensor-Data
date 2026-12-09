@@ -83,4 +83,5 @@ def test_run_table_and_summary(engine):
     assert s.loc["rf", ("test_accuracy", "mean")] == pytest.approx(0.92)
     assert s.loc["rf", ("test_accuracy", "std")] == pytest.approx(np.std([.90, .92, .94], ddof=1))
     assert s.loc["rf", ("errors_total", "mean")] == pytest.approx(2.0)
+    assert s.loc["rf", ("test_accuracy", "median")] == pytest.approx(0.92)
     assert np.isnan(s.loc["cnn", ("test_accuracy", "std")])  # one seed: std undefined

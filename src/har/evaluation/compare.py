@@ -132,10 +132,10 @@ SUMMARY_COLUMNS = ("test_accuracy", "test_macro_f1", "val_macro_f1", "train_time
 
 
 def summarize(runs: pd.DataFrame) -> pd.DataFrame:
-    """Mean, sample std (ddof=1), min and max over seeds, per model."""
+    """Mean, sample std (ddof=1), median, min and max over seeds, per model."""
     cols = [c for c in SUMMARY_COLUMNS if c in runs]
     g = runs.groupby("model_type", sort=False)
-    out = g[cols].agg(["mean", "std", "min", "max"])
+    out = g[cols].agg(["mean", "std", "median", "min", "max"])
     out.insert(0, ("n_seeds", ""), g.size())
     out.insert(1, ("n_params", ""), g["n_params"].mean())  # RF: tree nodes, varies by seed
     return out.reindex([m for m in MODEL_ORDER if m in out.index])

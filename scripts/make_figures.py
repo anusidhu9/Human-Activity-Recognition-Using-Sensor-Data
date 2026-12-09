@@ -34,8 +34,10 @@ def main() -> None:
     hist = data.training_histories(engine, ids, PATHS.root)
 
     written = [
-        plots.model_comparison(runs, out / "model_comparison.png"),
-        plots.confusion_matrices(cms, out / "confusion_matrices.png"),
+        plots.model_comparison(
+            runs, out / "model_comparison.png",
+            title="Validation favours the Random Forest; test favours the CNN by a small margin"),
+        plots.confusion_matrices(cms, out / "confusion_matrices.png", n_runs=len(SEEDS)),
         plots.per_class_f1(f1, out / "per_class_f1.png"),
         plots.training_curves(hist, out / "training_curves.png"),
         plots.per_subject_accuracy(subj, out / "per_subject_accuracy.png"),

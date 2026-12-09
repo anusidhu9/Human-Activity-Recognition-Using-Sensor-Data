@@ -47,17 +47,31 @@ def _save(fig, path: Path) -> Path:
     return path
 
 
+def _seed_label(seeds) -> str:
+    """'seeds 42-51' for a contiguous range, else the list."""
+    s = sorted({int(x) for x in seeds})
+    if len(s) == 1:
+        return f"seed {s[0]}"
+    return f"seeds {s[0]}-{s[-1]}" if s == list(range(s[0], s[-1] + 1)) else         "seeds " + ", ".join(map(str, s))
+
+
+def _n_runs(df: pd.DataFrame) -> int:
+    """Runs per model (the same for every model in these figures)."""
+    return int(df.groupby("model_type")["experiment_id"].nunique().max())
+
+
 def _models(df: pd.DataFrame) -> list[str]:
     return [m for m in MODEL_ORDER if m in set(df["model_type"])]
 
 
 # ------------------------------------------------------------------------ figures
-def model_comparison(runs: pd.DataFrame, path: Path) -> Path:
+def model_comparison(runs: pd.DataFrame, path: Path,
+                     title: str = "Macro F1 per seed: validation vs test") -> Path:
     """Validation vs test macro-F1: one dot per seed, a bar for the mean (shared y-scale)."""
     models = _models(runs)
     with plt.rc_context(STYLE):
         fig, axes = plt.subplots(1, 2, figsize=(8, 3.6), sharey=True)
-        for ax, col, title in zip(axes, ["val_macro_f1", "test_macro_f1"],
+        for ax, col, panel in zip(axes, ["val_macro_f1", "test_macro_f1"],
                                   ["Validation (4 held-out train subjects)",
                                    "Test (9 unseen subjects)"]):
             for i, m in enumerate(models):
@@ -70,15 +84,15 @@ def model_comparison(runs: pd.DataFrame, path: Path) -> Path:
             ax.set_xticks(range(len(models)), [MODEL_NAMES[m] for m in models])
             ax.set_xlim(-0.5, len(models) - 0.2)
             ax.grid(axis="x", visible=False)
-            ax.set_title(title)
-        axes[0].set_ylabel("Macro F1 (dots = seeds 42-44, line = mean)")
-        fig.suptitle("Validation picks the Random Forest; test favours the CNN, within seed noise",
+            ax.set_title(panel)
+        axes[0].set_ylabel(f"Macro F1 (dots = {_seed_label(runs['seed'])}, line = mean)")
+        fig.suptitle(title,
                      x=0.01, ha="left", fontsize=12, fontweight="bold")
         fig.tight_layout()
         return _save(fig, path)
 
 
-def confusion_matrices(cms: dict[str, np.ndarray], path: Path) -> Path:
+def confusion_matrices(cms: dict[str, np.ndarray], path: Path, n_runs: int = 1) -> Path:
     """Row-normalised test confusion matrices, counts pooled over seeds."""
     models = [m for m in MODEL_ORDER if m in cms]
     with plt.rc_context({**STYLE, "axes.grid": False}):
@@ -102,7 +116,7 @@ def confusion_matrices(cms: dict[str, np.ndarray], path: Path) -> Path:
             for s in ax.spines.values():
                 s.set_visible(False)
             errors = int(cm.sum() - np.trace(cm))
-            ax.set_title(f"{MODEL_NAMES[m]}  ·  {errors} errors over 3 seeds")
+            ax.set_title(f"{MODEL_NAMES[m]}  ·  {errors} errors over {n_runs} seeds")
         axes[0].set_ylabel("True activity")
         cbar = fig.colorbar(im, ax=axes, fraction=0.015, pad=0.02)
         cbar.set_label("% of true class", color=INK_2)
@@ -127,7 +141,7 @@ def per_class_f1(df: pd.DataFrame, path: Path) -> Path:
                        linewidth=1.5, zorder=3, label=MODEL_NAMES[m])
         ax.set_xticks(range(6), SHORT_ACTIVITY)
         ax.grid(axis="x", visible=False)
-        ax.set_ylabel("Test F1 (dot = mean, line = range over 3 seeds)")
+        ax.set_ylabel(f"Test F1 (dot = mean, line = range over {_n_runs(df)} seeds)")
         ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=len(models))
         ax.set_title("Per-activity test F1: sitting and standing are hardest for every model")
         fig.tight_layout()
@@ -148,7 +162,7 @@ def training_curves(hist: pd.DataFrame, path: Path) -> Path:
                 ax.scatter(best["epoch"], best["val_macro_f1"], s=40, color=MODEL_COLORS[m],
                            edgecolor="white", linewidth=1.5, zorder=3)
             ax.xaxis.set_major_locator(MaxNLocator(integer=True))
-            ax.set_title(f"{MODEL_NAMES[m]}  ·  one line per seed (42-44)")
+            ax.set_title(f"{MODEL_NAMES[m]}  ·  one line per seed ({_seed_label(h['seed'])})")
             ax.set_xlabel("Epoch")
         axes[0].set_ylabel("Validation macro F1")
         fig.suptitle("Early stopping: dot = epoch kept (best validation macro F1), "
@@ -172,7 +186,7 @@ def per_subject_accuracy(df: pd.DataFrame, path: Path) -> Path:
                        label=MODEL_NAMES[m])
         ax.set_xticks(range(len(subjects)), [str(s) for s in subjects])
         ax.set_xlabel("Test subject id")
-        ax.set_ylabel("Accuracy (mean of 3 seeds)")
+        ax.set_ylabel(f"Accuracy (mean of {_n_runs(df)} seeds)")
         ax.grid(axis="x", visible=False)
         ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=len(models))
         ax.set_title("Per-subject test accuracy: subjects differ far more than models do")

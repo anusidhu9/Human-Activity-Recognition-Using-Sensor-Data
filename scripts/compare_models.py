@@ -18,6 +18,12 @@ def pm(s, col, digits):
     return f"{s[(col, 'mean')]:.{digits}f} ± {s[(col, 'std')]:.{digits}f}"
 
 
+def med(s, col, digits):
+    """Median [min-max]: timings are skewed by machine load and sleep, so no mean ± std."""
+    return (f"{s[(col, 'median')]:.{digits}f} [{s[(col, 'min')]:.{digits}f}-"
+            f"{s[(col, 'max')]:.{digits}f}]")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seeds", nargs="+", type=int, default=list(SEEDS))
@@ -46,8 +52,8 @@ def main() -> None:
                 "test_macro_f1", "val_macro_f1", "train_time_s", "inference_ms_per_sample",
                 "errors_total"]].to_string(index=False))
 
-    print("\n| Model | Seeds | Test accuracy | Macro F1 | Val macro F1 | Train time (s) "
-          "| Inference (ms/window) | Errors: static / dynamic / cross |")
+    print("\n| Model | Seeds | Test accuracy | Macro F1 | Val macro F1 | Train time (s), median [range] "
+          "| Inference (ms/window), median [range] | Errors: static / dynamic / cross |")
     print("|---|---|---|---|---|---|---|---|")
     for m, s in summary.iterrows():
         errs = " / ".join(f"{s[(c, 'mean')]:.0f}" for c in
@@ -55,7 +61,7 @@ def main() -> None:
                            "errors_static_dynamic"))
         print(f"| {MODEL_NAMES[m]} | {int(s[('n_seeds', '')])} | {pm(s, 'test_accuracy', 4)} "
               f"| {pm(s, 'test_macro_f1', 4)} | {pm(s, 'val_macro_f1', 4)} "
-              f"| {pm(s, 'train_time_s', 0)} | {pm(s, 'inference_ms_per_sample', 3)} | {errs} |")
+              f"| {med(s, 'train_time_s', 0)} | {med(s, 'inference_ms_per_sample', 3)} | {errs} |")
     print(f"\nwrote {out_dir / 'multiseed_runs.csv'} and {out_dir / 'multiseed_summary.csv'}")
 
 

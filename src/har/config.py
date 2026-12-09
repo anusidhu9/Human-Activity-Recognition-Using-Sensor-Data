@@ -60,7 +60,7 @@ NUM_FEATURES = 561
 
 # ------------------------------------------------------------------- experiment setup
 SEED = 42
-SEEDS: tuple[int, ...] = (42, 43, 44)  # used for the multi-seed comparison
+SEEDS: tuple[int, ...] = tuple(range(42, 52))  # multi-seed comparison: 42-51 (Stage 10; 42-44 in Stage 7)
 N_VAL_SUBJECTS = 4  # training subjects held out (whole) for validation
 CV_FOLDS = 5  # subject-grouped cross-validation over the 21 training subjects (Stage 9)
 CV_SEED = 42  # training seed used for every CV fold

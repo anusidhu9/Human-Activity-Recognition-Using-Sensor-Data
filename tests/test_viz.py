@@ -93,3 +93,9 @@ def test_all_figures_render(engine, tmp_path):  # noqa: F811
         plots.per_subject_accuracy(subj, tmp_path / "e.png"),
     ]
     assert all(p.exists() and p.stat().st_size > 1000 for p in out)
+
+
+def test_seed_label():
+    assert plots._seed_label([44, 42, 43]) == "seeds 42-44"
+    assert plots._seed_label([42, 44]) == "seeds 42, 44"
+    assert plots._seed_label([42, 42]) == "seed 42"
