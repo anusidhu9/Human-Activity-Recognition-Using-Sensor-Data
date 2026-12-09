@@ -13,30 +13,21 @@ written after every run so the search can be stopped and resumed.
 """
 
 import json
-from dataclasses import replace
 
 import numpy as np
 import torch
 
-from har.config import CV_SEED, PATHS, CNNConfig
+from har.config import CV_SEED, PATHS
 from har.data.pipeline import prepare_data
 from har.db.schema import get_engine
 from har.evaluation.compare import select_runs
 from har.evaluation.cv import cv_folds, cv_run_table
+from har.training.search_spaces import CNN_ALTERNATIVES, CNN_BASE
 from har.training.torch_trainer import build_model, count_parameters, fit
 from har.utils import get_device, set_seed
 
-# the Stage 5 configuration (CNNConfig's defaults before this search)
-BASE = CNNConfig(channels=(64, 128, 128), kernel_size=5, dropout=0.3)
-
-CANDIDATES = {
-    "kernel7": replace(BASE, kernel_size=7),
-    "kernel9": replace(BASE, kernel_size=9),
-    "dropout0.5": replace(BASE, dropout=0.5),
-    "wide_last256": replace(BASE, channels=(64, 128, 256)),
-    "lr5e-4": replace(BASE, train=replace(BASE.train, lr=5e-4)),
-    "wd1e-3": replace(BASE, train=replace(BASE.train, weight_decay=1e-3)),
-}
+BASE = CNN_BASE  # the Stage 5 configuration
+CANDIDATES = CNN_ALTERNATIVES
 
 
 def _load(path):

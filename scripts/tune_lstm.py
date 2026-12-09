@@ -9,25 +9,17 @@ artifacts/tuning/lstm_s<seed>.json (refuses to overwrite an existing file).
 
 import argparse
 import json
-from dataclasses import replace
 
 import torch
 
-from har.config import PATHS, SEED, LSTMConfig
+from har.config import PATHS, SEED
 from har.data.pipeline import prepare_data
+from har.training.search_spaces import LSTM_ALTERNATIVES, LSTM_UNTUNED
 from har.training.torch_trainer import build_model, count_parameters, fit
 from har.utils import get_device, set_seed
 
-# the original untuned setting (experiment 3); spelled out because LSTMConfig's
-# defaults were later set to the winner of this search
-BASE = LSTMConfig(dropout=0.3, bidirectional=False, pool="last")
-
-CANDIDATES = {
-    "mean_pool": replace(BASE, pool="mean"),
-    "bi_mean_pool": replace(BASE, pool="mean", bidirectional=True),
-    "mean_pool_lr5e-4": replace(BASE, pool="mean", train=replace(BASE.train, lr=5e-4)),
-    "bi_mean_pool_dropout0.5": replace(BASE, pool="mean", bidirectional=True, dropout=0.5),
-}
+BASE = LSTM_UNTUNED  # the original untuned setting (experiment 3)
+CANDIDATES = LSTM_ALTERNATIVES
 
 
 def main() -> None:

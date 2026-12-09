@@ -83,6 +83,52 @@ class FitResult:
     history: list[dict] = field(default_factory=list)
 
 
+def _train_epoch(model: nn.Module, loader: DataLoader, opt, loss_fn, tcfg: TorchTrainConfig,
+                 device: torch.device) -> tuple[float, int]:
+    """One pass over the training data; returns (summed loss, number of windows)."""
+    model.train()
+    total, n = 0.0, 0
+    for xb, yb in loader:
+        xb, yb = xb.to(device), yb.to(device)
+        opt.zero_grad()
+        loss = loss_fn(model(xb), yb)
+        loss.backward()
+        if tcfg.grad_clip is not None:
+            nn.utils.clip_grad_norm_(model.parameters(), tcfg.grad_clip)
+        opt.step()
+        total += loss.item() * len(yb)
+        n += len(yb)
+    return total, n
+
+
+def lr_schedule_from_history(history: list[dict], epochs: int, base_lr: float) -> list[float]:
+    """Learning rate used in each of the first ``epochs`` epochs of a ``fit`` run.
+
+    ``history[e]["lr"]`` is recorded after the scheduler step of epoch e+1, i.e. it is
+    the rate used in epoch e+2; epoch 1 always uses the configured rate.
+    """
+    if epochs > len(history):
+        raise ValueError(f"history has {len(history)} epochs, {epochs} requested")
+    return [base_lr] + [h["lr"] for h in history[:epochs - 1]]
+
+
+def fit_fixed(model: nn.Module, X: np.ndarray, y: np.ndarray, tcfg: TorchTrainConfig,
+              seed: int, device: torch.device, lr_schedule: list[float]) -> float:
+    """Train for ``len(lr_schedule)`` epochs with no validation data, setting the learning
+    rate of each epoch from ``lr_schedule`` (nested CV: refit on train + inner val for the
+    epoch count and schedule found by ``fit``). Returns the training time in seconds."""
+    model.to(device)
+    loader = make_loader(X, y, tcfg.batch_size, shuffle=True, seed=seed)
+    opt = torch.optim.AdamW(model.parameters(), lr=tcfg.lr, weight_decay=tcfg.weight_decay)
+    loss_fn = nn.CrossEntropyLoss()
+    with Timer() as t:
+        for lr in lr_schedule:
+            for group in opt.param_groups:
+                group["lr"] = lr
+            _train_epoch(model, loader, opt, loss_fn, tcfg, device)
+    return t.elapsed
+
+
 def fit(model: nn.Module, data: PreparedData, tcfg: TorchTrainConfig, seed: int,
         device: torch.device, verbose: bool = True) -> FitResult:
     """Train with early stopping on validation macro-F1; leaves the best weights loaded."""
@@ -95,18 +141,7 @@ def fit(model: nn.Module, data: PreparedData, tcfg: TorchTrainConfig, seed: int,
     best_f1, best_epoch, best_state, bad, history = -1.0, 0, None, 0, []
     with Timer() as t:
         for epoch in range(1, tcfg.max_epochs + 1):
-            model.train()
-            total, n = 0.0, 0
-            for xb, yb in loader:
-                xb, yb = xb.to(device), yb.to(device)
-                opt.zero_grad()
-                loss = loss_fn(model(xb), yb)
-                loss.backward()
-                if tcfg.grad_clip is not None:
-                    nn.utils.clip_grad_norm_(model.parameters(), tcfg.grad_clip)
-                opt.step()
-                total += loss.item() * len(yb)
-                n += len(yb)
+            total, n = _train_epoch(model, loader, opt, loss_fn, tcfg, device)
 
             val_probs = predict_proba(model, data.X_val, device)
             val_pred = val_probs.argmax(1) + 1
