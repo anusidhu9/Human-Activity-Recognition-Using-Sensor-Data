@@ -13,6 +13,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]  # tests import shared helpers as tests.<module>
 markers = [
     "dataset: tests that need the downloaded UCI HAR dataset (skipped if absent)",
 ]

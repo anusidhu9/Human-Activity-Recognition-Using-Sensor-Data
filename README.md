@@ -1,5 +1,7 @@
 # Human Activity Recognition Using Sensor Data
 
+[![tests](https://github.com/anusidhu9/Human-Activity-Recognition-Using-Sensor-Data/actions/workflows/tests.yml/badge.svg)](https://github.com/anusidhu9/Human-Activity-Recognition-Using-Sensor-Data/actions/workflows/tests.yml)
+
 Classifying six activities (walking, walking upstairs, walking downstairs, sitting,
 standing, laying) from smartphone accelerometer and gyroscope signals in the
 [UCI HAR dataset](https://archive.ics.uci.edu/dataset/240/human+activity+recognition+using+smartphones).
@@ -238,7 +240,9 @@ python scripts/compare_cv.py      # CV tables -> artifacts/results/cv_{runs,summ
 python scripts/train.py --model cnn --seed 42   # a single run; add --device cuda/cpu to force a device
 ```
 
-Everything was developed with Python 3.12. `numpy` is pinned below 2.2 to keep earlier results
+GitHub Actions runs the test suite on every push to `main` and on pull requests
+([`.github/workflows/tests.yml`](.github/workflows/tests.yml)); the test that needs the real
+dataset is skipped there. Everything was developed with Python 3.12. `numpy` is pinned below 2.2 to keep earlier results
 reproducible.
 
 ## Project layout
