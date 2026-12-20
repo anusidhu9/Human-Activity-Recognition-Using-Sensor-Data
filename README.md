@@ -7,7 +7,7 @@ standing, laying) from smartphone accelerometer and gyroscope signals in the
 [UCI HAR dataset](https://archive.ics.uci.edu/dataset/240/human+activity+recognition+using+smartphones).
 A Random Forest on engineered features is compared with a 1D CNN and an LSTM on raw
 signal windows, on people the models never saw during training: over ten seeds on a fixed
-validation split, and with 5-fold cross-validation over all training subjects.
+validation split, and with plain and nested 5-fold cross-validation over all training subjects.
 Every run, prediction and metric is logged to a SQLite database.
 
 ## Key findings
@@ -19,9 +19,11 @@ Every run, prediction and metric is logged to a SQLite database.
   pooled out-of-fold macro F1 0.942 vs 0.914, the CNN ahead on 4 of 5 folds, and on the test set
   each of the 5 CNN fold models scores at least as high as the RF trained on the same subjects.
   The fixed split favoured the RF because 2 of its 4 subjects belong to the one fold the RF wins.
-- **The LSTM does well in cross-validation but not on the test set.** It is second in CV (0.935)
-  but on the test set it is behind the CNN in all 15 runs and behind the RF in 14 of 15
-  (macro F1 0.889 over 10 seeds, 0.901 over the 5 fold models). It is also about 3x slower at inference.
+- **The LSTM's strong cross-validation score was selection optimism.** It is second in plain CV
+  (0.935) but on the test set it is behind the CNN in all 15 runs and behind the RF in 14 of 15
+  (macro F1 0.889 over 10 seeds, 0.901 over the 5 fold models). Nested cross-validation brings its
+  CV score down to 0.905, level with the RF and in line with its test score, while the CNN stays
+  first (0.929 vs RF 0.897). The LSTM is also about 3x slower at inference.
 - **The models fail in different places.** The RF confuses the three walking types but never
   mistakes a still activity for a moving one. The CNN almost removes the walking-type errors
   but confuses sitting with standing more often, and both deep models occasionally label
@@ -194,6 +196,43 @@ their only errors are the same 38 of subject 28's 72 sitting windows, predicted 
 Random Forest makes the same 38 errors on that subject. These windows look like standing to every
 model tried, so this fold's score is capped by the data, not by the model.
 
+### Nested cross-validation (Stage 12)
+
+In Stage 9 each fold's held-out subjects were also used for early stopping and the RF grid
+search, so the CV scores contain some selection optimism. Nested CV removes it. The outer folds are
+the Stage 9 folds, and each outer fold is scored once and used for nothing else. Inside, the next
+fold is the inner validation set. Every candidate in the model's search space is trained on the
+remaining folds: the RF's 4-point grid, the CNN's 7 Stage 11 configurations, and the LSTM's
+untuned setting plus the 4 Stage 6b alternatives. The candidate with the best inner-validation
+macro F1 is chosen, then refit on all outer-training subjects for the epoch count chosen in the inner
+run. Seed 42 throughout. Results:
+[`artifacts/results/nested_cv_summary.csv`](artifacts/results/nested_cv_summary.csv),
+per fold [`artifacts/results/nested_cv_folds.csv`](artifacts/results/nested_cv_folds.csv).
+
+| Model | Nested: fold macro F1 (mean ± std) | Nested: pooled out-of-fold | Plain CV (Stage 9): pooled out-of-fold | Nested: test macro F1 (5 fold models) | Plain CV: test macro F1 |
+|---|---|---|---|---|---|
+| Random Forest | 0.8995 ± 0.0451 | 0.8969 | 0.9136 | 0.9068 ± 0.0192 | 0.9138 |
+| **1D CNN** | **0.9298 ± 0.0584** | **0.9285** | **0.9419** | **0.9315 ± 0.0145** | **0.9327** |
+| LSTM | 0.9050 ± 0.0586 | 0.9053 | 0.9348 | 0.9062 ± 0.0164 | 0.9006 |
+
+- **The CNN is still first.** It beats the RF on 4 of 5 outer folds (the RF again wins only
+  fold 1), and on the test set the CNN fold model beats the RF fold model in all 5 pairs. Its
+  test score barely moves with nesting (0.932 vs 0.933).
+- **Every CV score drops, and the LSTM's drops most.** Pooled out-of-fold macro F1 falls by 0.013
+  for the CNN, 0.017 for the RF and 0.030 for the LSTM. The LSTM's 0.935 in Stage 9 was largely
+  selection optimism: nested, it is level with the RF (0.905 vs 0.897), which matches its test
+  score. This explains most of the CV-test gap noted in Stage 9.
+- **Test scores agree with the nested estimates.** For all three models the nested out-of-fold
+  score is within 0.01 of the test score, whereas plain CV overstated the LSTM by 0.034.
+- **The inner loop rarely picks the same configuration twice.** Over 5 folds each model chose
+  4 different configurations: no RF grid point won more than twice, and neither did any CNN or
+  LSTM candidate. This fits Stage 11: the
+  candidates are so close that the choice between them is mostly noise. On CNN outer fold 3, six
+  candidates tied on inner validation because of subject 28's sitting windows (see Stage 11).
+
+Nesting does not change the ranking (CNN, then RF and LSTM close together), but it gives
+CV estimates that are free of selection bias and that match the test set.
+
 ## Limitations
 
 - **No single decisive test.** On the fixed split, 10 seeds leave the CNN-RF difference borderline
@@ -201,9 +240,10 @@ model tried, so this fold's score is capped by the data, not by the model.
   rests on several results agreeing rather than on one significant test. Seeds also vary only
   initialisation and batch order on the same split, so they cannot capture the larger effect of
   which subjects are held out.
-- **Model selection used a single held-out group.** Early stopping and the RF grid search use
-  4-5 subjects per run. Cross-validation showed that the choice of those subjects shifts scores
-  by as much as the choice of model does. Nested cross-validation would be the next step.
+- **Model selection uses a single held-out group.** Early stopping and the RF grid search use
+  4-5 subjects per run, and cross-validation showed that the choice of those subjects shifts scores
+  by as much as the choice of model does. Nested cross-validation (Stage 12) removes the resulting
+  optimism from the estimates, but each inner loop still selects on one group of 4-5 subjects.
 - **The test set is 9 people.** Per-subject accuracy shows that individual subjects move the
   result, so the ranking may not carry over to a different population.
 - **Tuning was small and not identical across models.** The RF had a 4-point grid per run, the LSTM
@@ -236,6 +276,8 @@ python scripts/compare_models.py  # mean ± std table -> artifacts/results/multi
 python scripts/make_figures.py    # figures -> artifacts/figures/
 python scripts/run_cv.py          # rf, cnn, lstm x 5 subject folds, seed 42 (resumable)
 python scripts/compare_cv.py      # CV tables -> artifacts/results/cv_{runs,summary}.csv + cv_folds.png
+python scripts/run_nested_cv.py   # nested CV, all three models (slow; resumable via artifacts/results/nested_cv.json)
+python scripts/compare_nested_cv.py   # nested CV tables -> artifacts/results/nested_cv_{folds,summary}.csv
 
 python scripts/train.py --model cnn --seed 42   # a single run; add --device cuda/cpu to force a device
 ```
@@ -257,7 +299,7 @@ src/har/
   evaluation/      metrics, error categories, multi-seed comparison, cross-validation
   viz/             figure data queries and matplotlib figures
 scripts/           command-line entry points (see Reproduce)
-tests/             71 tests on a synthetic dataset laid out like UCI HAR
+tests/             76 tests on a synthetic dataset laid out like UCI HAR
 artifacts/         figures, results CSVs, tuning results (checkpoints and logs are not committed)
 ```
 
